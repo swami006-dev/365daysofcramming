@@ -162,13 +162,124 @@ def parse_caption_result(caption_output):
 
 
 # =========================================================
-# 2. MAIN MEME GENERATION FUNCTION
+# 2. REAL-TIME RESEARCH HELPERS
+# =========================================================
+
+def collect_daily_research_insights(
+    excluded_draft="",
+    critic_feedback=""
+):
+    """
+    Collect recent research from India and worldwide Google News.
+
+    Requires the updated app.search_tool.web_search() function with:
+        market, search_type and freshness keyword arguments.
+
+    The Research Prompt receives these results as text through
+    production_constraints; research_chain itself is not assumed to
+    have a directly-bound search tool.
+    """
+
+    if excluded_draft:
+        # A smaller follow-up search is enough when replacing a rejected idea.
+        # The initial research already searched both markets and several angles.
+        search_queries = [
+            (
+                "INDIA",
+                "different recent discoveries and public-interest developments "
+                "not related to the previous content concept"
+            ),
+            (
+                "WORLDWIDE",
+                "different recent discoveries and international developments "
+                "not related to the previous content concept"
+            ),
+        ]
+    else:
+        # Initial discovery covers a broader range of topics in both markets.
+        search_queries = [
+            (
+                "INDIA",
+                "interesting and surprising recent developments in science, "
+                "technology, AI, psychology, nature, space and human-interest stories"
+            ),
+            (
+                "INDIA",
+                "unusual discoveries, surprising facts and thought-provoking "
+                "public-interest stories"
+            ),
+            (
+                "WORLDWIDE",
+                "interesting and surprising recent developments in science, "
+                "technology, AI, psychology, nature, space and human-interest stories"
+            ),
+            (
+                "WORLDWIDE",
+                "unusual discoveries, surprising facts and thought-provoking "
+                "international public-interest stories"
+            ),
+        ]
+
+    collected_results = []
+
+    for market_label, query in search_queries:
+        market_value = "india" if market_label == "INDIA" else "worldwide"
+
+        # For a new concept, vary the query direction so the search is not
+        # simply a repeat of the previous meme-specific search.
+        if excluded_draft:
+            query += (
+                ". Explore a different topic and a different subject area; "
+                "avoid repeating the previous content concept."
+            )
+
+        try:
+            result = web_search(
+                query=query,
+                market=market_value,
+                search_type="news",
+                freshness="24h",
+                max_results=5
+            )
+        except TypeError as error:
+            raise RuntimeError(
+                "The installed search_tool.py does not support the updated "
+                "web_search(query, market, search_type, freshness, max_results) "
+                "signature. Update search_tool.py before using this pipeline."
+            ) from error
+
+        collected_results.append(
+            f"\n===== {market_label} NEWS SEARCH =====\n"
+            f"Query: {query}\n"
+            f"{result}"
+        )
+
+    research_text = "\n\n".join(collected_results)
+
+    if excluded_draft:
+        research_text += (
+            "\n\n===== PREVIOUS CONCEPT TO AVOID =====\n"
+            f"{excluded_draft}\n"
+            "Create a genuinely different topic and interaction."
+        )
+
+    if critic_feedback:
+        research_text += (
+            "\n\n===== CRITIC FEEDBACK ON PREVIOUS CONCEPT =====\n"
+            f"{critic_feedback}"
+        )
+
+    return research_text
+
+
+# =========================================================
+# 3. MAIN INTERACTIVE CONTENT GENERATION FUNCTION
 # =========================================================
 
 def generate_complete_meme(
-    target_audience="College Students",
+    target_audience="General Audience",
     platform="Instagram",
-    meme_format="Single Image Meme",
+    meme_format="Interactive Single Image Post",
     language="Conversational English",
     max_attempts=5,
     cooldown_seconds=5
@@ -177,13 +288,17 @@ def generate_complete_meme(
 
 
     production_constraints = """
-    The meme should be:
-    - Relatable to college students.
-    - Funny and shareable.
-    - Easy to understand.
-    - Suitable for Instagram.
-    - Based on a clear joke or relatable situation.
-    - Visually simple and understandable within seconds.
+    The Instagram content should:
+    - Be suitable for a broad, general audience across India and worldwide.
+    - Be based on interesting, source-supported information where factual claims are used.
+    - Invite meaningful participation through a quiz, riddle, visual challenge,
+      true/false question, prediction, choice or thoughtful opinion.
+    - Be understandable within a few seconds.
+    - Use one central interaction only.
+    - Work as ONE vertical 4:5 single-image Instagram post.
+    - Include all clues and answer options needed to participate fairly.
+    - Avoid college-specific references, ordinary meme jokes and unsupported claims.
+    - Never trivialize tragedies or turn sensitive events into casual games.
     """
 
     # -----------------------------------------------------
@@ -195,8 +310,8 @@ def generate_complete_meme(
     previous_feedback = ""
 
     writer_feedback = """
-    Create a highly relatable and original meme for college students.
-    Focus on humour, simplicity, originality and shareability.
+    Create one original, clear and engaging interactive Instagram post for a general audience.
+    Focus on curiosity, participation, factual accuracy, simplicity and shareability.
     """
 
     critic_feedback = ""
@@ -226,9 +341,7 @@ def generate_complete_meme(
     try:
 
 
-        search_insights = web_search(
-            "latest funny college student relatable meme trends 2026"
-        )
+        search_insights = collect_daily_research_insights()
 
         research_brief = research_chain.invoke({
             "target_audience": target_audience,
@@ -405,9 +518,9 @@ def generate_complete_meme(
                 if cooldown_seconds:
                     time.sleep(cooldown_seconds)
 
-                search_insights = web_search(
-                    "fresh funny original college student meme ideas "
-                    "and relatable situations 2026"
+                search_insights = collect_daily_research_insights(
+                    excluded_draft=current_draft,
+                    critic_feedback=critic_feedback
                 )
 
                 new_research_context = (
@@ -419,7 +532,8 @@ def generate_complete_meme(
                     + "\n\nCritic Feedback on Previous Concept:\n"
                     + critic_feedback
                     + "\n\nIMPORTANT: Generate a genuinely different "
-                    "meme concept. Do not repeat the previous joke."
+                    "interactive content concept. Do not repeat the previous topic, "
+                    "question, angle or interaction."
                 )
 
                 research_brief = research_chain.invoke({
@@ -452,18 +566,20 @@ def generate_complete_meme(
             previous_feedback = ""
 
             writer_feedback = """
-            Create a completely NEW meme using the latest research brief.
+            Create a completely NEW interactive Instagram content concept using
+            the latest research brief.
 
-            Do not reuse the previous concept or joke.
+            Do not reuse the previous topic, question, interaction or creative angle.
 
             Focus on:
-            - Strong humour.
-            - Originality.
-            - College student relatability.
-            - Simple visual composition.
-            - Shareability.
+            - General-audience relevance.
+            - A clear and interesting participation mechanic.
+            - Factual accuracy and fair answer options.
+            - Originality and a distinct creative angle.
+            - Simple single-image visual composition.
+            - Natural shareability without engagement bait.
 
-            Return the required structured meme format.
+            Return the required structured interactive content format.
             """
 
             continue

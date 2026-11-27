@@ -1,6 +1,30 @@
-.env
+
+# Python cache
 __pycache__/
-*.pyc
-.venv/
+*.py[cod]
+*$py.class
+
+# Virtual environment
 venv/
-generated_memes/
+.venv/
+env/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Generated meme images
+app/temp/memes/*
+!app/temp/memes/.gitkeep
+
+# Logs
+*.log
+
+# IDE and editor
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

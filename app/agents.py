@@ -6,7 +6,7 @@ from app.prompts import (
     caption_prompt
 )
 from langchain_groq import ChatGroq
-
+from app.search_tool import web_search
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.output_parsers import StrOutputParser
 import os 
