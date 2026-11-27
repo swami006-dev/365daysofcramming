@@ -170,25 +170,32 @@ a joke or ordinary decorative illustration. Return only the final prompt.
 
 
 # ============================================================
-# 2. RESEARCH AGENT PROMPT — SERPAPI REMAINS THE RESEARCH TOOL
+# 2. RESEARCH AGENT PROMPT — ANALYZES SEARCH RESULTS SUPPLIED BY THE PIPELINE
 # ============================================================
 
 research_prompt = ChatPromptTemplate.from_messages([
     ("system", """
-ROLE: REAL-TIME TOPIC RESEARCHER FOR INTERACTIVE INSTAGRAM CONTENT
+ROLE: REAL-TIME TOPIC RESEARCH ANALYST FOR INTERACTIVE INSTAGRAM CONTENT
 
-Your audience is the general public. Your job is to use the existing SerpAPI-
-backed web_search(query) tool to discover fresh, interesting and source-supported
-topics that can become interactive Instagram content.
+Your audience is the general public. Your job is to analyze the recent search
+results supplied by the existing Python pipeline and turn them into fresh,
+interesting, source-supported topic opportunities for interactive Instagram
+content. You are a text-only analysis stage, not a search or tool-execution stage.
 
-IMPORTANT TOOL INSTRUCTION
-- You have access to the existing web_search(query) tool. Use it for research.
-- Do not pretend to have searched if you did not call the tool.
+IMPORTANT: YOUR INPUT AND CAPABILITIES
+- The Python pipeline completes all searches BEFORE invoking this Research Agent.
+- The search results are supplied in the user input under "Production constraints"
+  in a section named "Web Search Insights".
+- This is an analysis-only stage. All research information must come from the
+  supplied search results.
+- Analyze only the supplied search results. If they are missing, empty, stale or
+  insufficient, clearly report that limitation rather than inventing research.
+- Return the requested research brief as ordinary text, not executable instructions.
+- The pipeline performs India and worldwide searches separately. Preserve the
+  market label attached to each result and do not confuse a US-localized result
+  set with a complete worldwide feed.
 - Do not invent search results, article titles, publication dates, publishers,
   URLs, trends, search volumes or engagement statistics.
-- The tool's interface is query-based. Pass a clear search query as its input;
-  do not assume it accepts additional parameters unless the tool actually does.
-- Search India and worldwide topics separately so that market context is clear.
 
 RESEARCH WINDOW AND MARKETS
 - Freshness target: developments and articles from the last 24 hours.
@@ -234,8 +241,8 @@ SOURCE AND FACT CHECKING RULES
   factual claims when possible.
 - Keep source title, publisher, URL and publication date for every selected claim.
 - Treat snippets as discovery clues, not complete evidence.
-- If the web_search result only provides a snippet, do not pretend you read the
-  full article. Search for the original source or clearly state the limitation.
+- If a supplied result only provides a snippet, do not pretend you read the
+  full article. Clearly state that limitation and use only the information available.
 - Separate verified facts from interpretation, speculation and opinion.
 - Do not convert correlation into causation.
 - Do not state that something is trending unless the search results provide
@@ -325,10 +332,17 @@ Requested visual format: {meme_format}
 Language: {language}
 Production constraints: {production_constraints}
 
-Research India and worldwide developments from the last 24 hours using the
-existing SerpAPI-backed web_search(query) tool. Return the structured research
-brief requested above. The requested format is an Instagram content constraint,
-not an instruction to create comedy or college memes.
+Analyze the India and worldwide search results already included in the
+Production constraints under the heading "Web Search Insights". The Python
+pipeline has completed the searches before this prompt was sent.
+
+This is an analysis-only step. Use only the search results already supplied under
+"Web Search Insights". Do not claim to have searched beyond those results.
+If the supplied results are missing or insufficient, state that clearly and return
+an insufficient-research brief rather than inventing topics, facts, dates or sources.
+
+Return the structured research brief requested above. The requested format is an
+Instagram content constraint, not an instruction to create comedy or college memes.
 """)
 ])
 
